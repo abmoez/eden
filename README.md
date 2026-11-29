@@ -6,6 +6,16 @@ Project Eden is a native macOS app that lives behind your desktop icons. It runs
 
 There is no Dock icon and no account. Open the ring in the menu bar when you want to look closer.
 
+## What you see
+
+This is the live wallpaper window, captured from a running copy of Eden. It sits behind the desktop icons. The picture is the simulation at that moment, not a drawing made for the page: a dark sea, and a crowd of glowing organisms gathered in the lower half.
+
+![Eden's living wallpaper: glowing organisms on a dark sea](docs/images/ecosystem.jpg)
+
+The ring at the left of the status icons is Eden. Click it for pause, food, mutation, speed, cursor avoidance, and music.
+
+![The menu bar, with Eden's ring at the left of the status icons](docs/images/menubar.png)
+
 ## Run it
 
 You need macOS 14.2 or later and Xcode (this project was built with Xcode 27 on macOS 27). There are no third-party packages. The app only listens to system audio when **Follow the music** is on, and it does not send that audio anywhere.
