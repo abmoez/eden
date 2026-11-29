@@ -3,7 +3,7 @@ import PackageDescription
 
 let package = Package(
     name: "ProjectEden",
-    platforms: [.macOS(.v14)],
+    platforms: [.macOS("14.2")],
     products: [
         .library(name: "EdenCore", targets: ["EdenCore"]),
         .executable(name: "ProjectEden", targets: ["ProjectEden"])

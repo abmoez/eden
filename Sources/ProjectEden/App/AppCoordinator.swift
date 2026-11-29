@@ -12,6 +12,10 @@ final class AppCoordinator {
     private var sleepObservers: [NSObjectProtocol] = []
     private let defaults = UserDefaults.standard
     private let saveQueue = DispatchQueue(label: "com.projecteden.save")
+    private let cursorTracker = CursorTracker()
+    private let audioTap = SystemAudioTap()
+    private var cursorShy: Bool
+    private var followMusic: Bool
 
     init() {
         let screen = DesktopScreenCoordinator.primaryScreen
@@ -35,6 +39,8 @@ final class AppCoordinator {
         engine.resize(width: width, height: height)
         model = EcosystemModel()
         menu = MenuBarController(model: model)
+        cursorShy = defaults.object(forKey: Keys.cursorShy) as? Bool ?? true
+        followMusic = defaults.object(forKey: Keys.followMusic) as? Bool ?? true
         model.coordinator = self
         if case .failure(let failure) = loaded, failure != .missing {
             model.statusMessage = Self.message(for: failure)
@@ -45,6 +51,17 @@ final class AppCoordinator {
     func start() {
         wallpaper.start(engine: engine)
         wallpaper.setLowPower(engine.lowPower)
+        wallpaper.scene?.sampleInfluence = { [weak self] in
+            self?.currentInfluence() ?? .idle
+        }
+        audioTap.onFailure = { [weak self] message in
+            DispatchQueue.main.async {
+                self?.model.musicStatus = message
+            }
+        }
+        if followMusic {
+            audioTap.start()
+        }
         model.placement = wallpaper.placement.rawValue
         if wallpaper.placement == .fallbackWindow {
             model.statusMessage = wallpaper.placementDetail
@@ -60,6 +77,7 @@ final class AppCoordinator {
 
     func shutdown() {
         saveTimer?.invalidate()
+        audioTap.stop()
         engine.suspended = true
         wallpaper.setRenderingPaused(true)
         saveBlocking()
@@ -90,6 +108,32 @@ final class AppCoordinator {
         saveSoon()
     }
 
+    func setCursorShy(_ enabled: Bool) {
+        cursorShy = enabled
+        defaults.set(enabled, forKey: Keys.cursorShy)
+    }
+
+    func setFollowMusic(_ enabled: Bool) {
+        followMusic = enabled
+        defaults.set(enabled, forKey: Keys.followMusic)
+        if enabled {
+            audioTap.start()
+        } else {
+            audioTap.stop()
+            model.musicStatus = "Off"
+        }
+    }
+
+    var musicStatusText: String {
+        guard followMusic else { return "Off" }
+        if !audioTap.running { return model.musicStatus }
+        let beat = audioTap.currentBeat(dt: 0)
+        if beat.audible, beat.tempo > 0 {
+            return "\(Int(beat.tempo.rounded())) BPM"
+        }
+        return audioTap.running ? "Listening" : model.musicStatus
+    }
+
     func setLowPower(_ enabled: Bool) {
         engine.lowPower = enabled
         defaults.set(enabled, forKey: Keys.lowPower)
@@ -109,6 +153,9 @@ final class AppCoordinator {
         saveBlocking()
         model.statusMessage = nil
     }
+
+    var cursorShyEnabled: Bool { cursorShy }
+    var followMusicEnabled: Bool { followMusic }
 
     var launchAtLoginEnabled: Bool {
         switch SMAppService.mainApp.status {
@@ -157,7 +204,20 @@ final class AppCoordinator {
         }
     }
 
+    private func currentInfluence() -> WorldInfluence {
+        let cursor = cursorShy ? cursorTracker.sample(windowFrame: wallpaper.windowFrame) : (position: nil, activity: 0)
+        let beat = followMusic ? audioTap.currentBeat(dt: 1.0 / 30.0) : (pulse: 0, tempo: 0, audible: false)
+        return WorldInfluence(
+            cursor: cursor.position,
+            cursorActivity: cursor.activity,
+            beat: beat.pulse,
+            tempo: beat.tempo,
+            musicAudible: beat.audible
+        )
+    }
+
     private func systemSleep() {
+        audioTap.stop()
         engine.suspended = true
         wallpaper.setRenderingPaused(true)
         saveBlocking()
@@ -165,6 +225,7 @@ final class AppCoordinator {
     }
 
     private func systemWake() {
+        if followMusic { audioTap.start() }
         engine.suspended = false
         if !engine.paused {
             wallpaper.setRenderingPaused(false)
@@ -227,5 +288,7 @@ final class AppCoordinator {
         static let speed = "eden.speed"
         static let lowPower = "eden.lowPower"
         static let launchAtLogin = "eden.launchAtLogin"
+        static let cursorShy = "eden.cursorShy"
+        static let followMusic = "eden.followMusic"
     }
 }

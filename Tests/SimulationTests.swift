@@ -131,6 +131,33 @@ final class SimulationTests: XCTestCase {
         }
     }
 
+    func testCreaturesMoveAwayFromAnActiveCursor() {
+        let configuration = quietConfig(minimumPopulation: 0, foodSpawn: 0, reproduction: 0)
+        let organism = glider(at: Vector2(x: 240, y: 200), energy: 80)
+        let engine = SimulationEngine(ecosystem: world(organisms: [organism], food: [], configuration: configuration), configuration: configuration)
+        engine.influence = WorldInfluence(cursor: Vector2(x: 180, y: 200), cursorActivity: 1)
+        let start = engine.organisms[0].position.x
+        run(engine, seconds: 1.2)
+        XCTAssertGreaterThan(engine.organisms[0].position.x, start + 20)
+    }
+
+    func testBeatClockLocksOntoASteadyPulse() {
+        var clock = BeatClock()
+        let rate = 44_100.0
+        let window = 2_205
+        for step in 0..<160 {
+            var samples = [Float](repeating: 0, count: window)
+            if step.isMultiple(of: 10) {
+                for index in 0..<500 { samples[index] = 0.8 }
+            }
+            clock.ingest(samples: samples, sampleRate: rate)
+        }
+        XCTAssertTrue(clock.isPlaying)
+        XCTAssertEqual(clock.bpm, 120, accuracy: 6)
+        clock.ingest(samples: [Float](repeating: 0, count: window * 20), sampleRate: rate)
+        XCTAssertFalse(clock.isPlaying)
+    }
+
     func testResizeKeepsEveryoneInside() {
         let engine = makeEngine(seed: 11, width: 800, height: 500)
         engine.resize(width: 1400, height: 900)

@@ -7,6 +7,7 @@ public final class SimulationEngine {
     public var suspended = false
     public var speed: Double = 1
     public var lowPower = false
+    public var influence = WorldInfluence.idle
 
     private var accumulator = 0.0
     private var visualEvents: [VisualEvent] = []
@@ -262,11 +263,17 @@ public final class SimulationEngine {
         let maxSpeed = organism.genome.speed * activity
         var force = steeringForce(for: &organism, maxSpeed: maxSpeed, spatial: spatial)
         force += boundaryForce(organism.position)
-        force += ecosystem.environment.current * 0.35
-        force = force.clamped(to: maxSpeed * 2.2)
+        force += ecosystem.environment.current * (0.35 + influence.beat * 1.15)
+        force += cursorForce(for: organism, maxSpeed: maxSpeed)
+        force = force.clamped(to: maxSpeed * (2.2 + influence.beat))
 
         organism.velocity += force * dt
-        organism.velocity = organism.velocity.clamped(to: maxSpeed)
+        if influence.beat > 0.08 {
+            let kick = influence.beat * (organism.species == .bloomer ? 0.4 : 1)
+            organism.velocity += Vector2(angle: organism.heading, length: maxSpeed * 2.4 * kick) * dt
+        }
+        let speedLimit = maxSpeed * (1 + 0.28 * influence.beat)
+        organism.velocity = organism.velocity.clamped(to: speedLimit)
         organism.velocity *= 0.985
         if organism.velocity.length > 3 {
             let desired = organism.velocity.angle
@@ -418,6 +425,21 @@ public final class SimulationEngine {
         }
         guard count > 0 else { return .zero }
         return push / Double(count)
+    }
+
+    private func cursorForce(for organism: Organism, maxSpeed: Double) -> Vector2 {
+        guard influence.cursorActivity > 0.08, let cursor = influence.cursor else { return .zero }
+        let distance = organism.position.distance(to: cursor)
+        let radius = 190.0
+        guard distance < radius, distance > 0.4 else { return .zero }
+        let closeness = (radius - distance) / radius
+        let temperament: Double
+        switch organism.species {
+        case .glider: temperament = 1.35
+        case .hunter: temperament = 0.75
+        case .bloomer: temperament = 0.4
+        }
+        return flee(from: cursor, organism: organism, maxSpeed: maxSpeed) * closeness * influence.cursorActivity * 2.1 * temperament
     }
 
     private func boundaryForce(_ position: Vector2) -> Vector2 {

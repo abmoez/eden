@@ -8,7 +8,7 @@ There is no Dock icon and no account. Open the ring in the menu bar when you wan
 
 ## Run it
 
-You need macOS 14 or later and Xcode (this project was built with Xcode 27 on macOS 27). There are no third-party packages and the app does not use the network.
+You need macOS 14.2 or later and Xcode (this project was built with Xcode 27 on macOS 27). There are no third-party packages. The app only listens to system audio when **Follow the music** is on, and it does not send that audio anywhere.
 
 ```bash
 swift test
@@ -16,7 +16,7 @@ swift test
 open build/ProjectEden.app
 ```
 
-`swift test` checks the simulation and save format. `scripts/build-app.sh` builds a release binary, wraps it in `build/ProjectEden.app`, and ad-hoc signs it. The deployment target is macOS 14.0.
+`swift test` checks the simulation and save format. `scripts/build-app.sh` builds a release binary, wraps it in `build/ProjectEden.app`, and ad-hoc signs it. The deployment target is macOS 14.2.
 
 The app is a menu-bar agent. After launch, use the ring icon at the top of the screen. Quit from **Quit Eden** in that menu, or:
 
@@ -46,6 +46,8 @@ The menu and the **Eden Controls** panel do the same work.
 | Drop Food | Adds a small cluster of nutrients, not a flood. |
 | Trigger Mutation | Mutates a few living organisms and raises the mutation chance for a short while. |
 | Speed | 0.5×, 1×, or 2×. |
+| Avoid the cursor | While the pointer is moving over the desktop, nearby creatures steer away. Clicks still pass through. |
+| Follow the music | Listens for a beat in system audio and pulses the current and the creatures with it. Off means Eden does not listen. Audio is not saved. |
 | Low power | Less rendering and simulation work. |
 | Specimen | Pick a living organism and read its age, energy, traits, generation, and lineage. |
 | Reset World | Asks first, keeps a backup, then starts a new world. |

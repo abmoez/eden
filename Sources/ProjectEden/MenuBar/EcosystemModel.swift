@@ -11,6 +11,9 @@ final class EcosystemModel: ObservableObject {
     @Published var launchMessage: String?
     @Published var placement = DesktopPlacement.behindIcons.rawValue
     @Published var confirmReset = false
+    @Published var cursorShy = true
+    @Published var followMusic = true
+    @Published var musicStatus = "Listening"
 
     weak var coordinator: AppCoordinator?
 
@@ -24,6 +27,9 @@ final class EcosystemModel: ObservableObject {
         }
         launchAtLogin = coordinator.launchAtLoginEnabled
         placement = coordinator.wallpaper.placement.rawValue
+        cursorShy = coordinator.cursorShyEnabled
+        followMusic = coordinator.followMusicEnabled
+        musicStatus = coordinator.musicStatusText
     }
 
     var selectedOrganism: OrganismSummary? {
@@ -67,6 +73,16 @@ final class EcosystemModel: ObservableObject {
 
     func setLowPower(_ enabled: Bool) {
         coordinator?.setLowPower(enabled)
+        refresh()
+    }
+
+    func setCursorShy(_ enabled: Bool) {
+        coordinator?.setCursorShy(enabled)
+        refresh()
+    }
+
+    func setFollowMusic(_ enabled: Bool) {
+        coordinator?.setFollowMusic(enabled)
         refresh()
     }
 

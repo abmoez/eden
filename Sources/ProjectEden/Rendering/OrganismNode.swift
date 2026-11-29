@@ -28,12 +28,12 @@ final class OrganismNode: SKNode {
         addChild(glow)
         addChild(body)
         addChild(mote)
-        apply(organism, time: 0, lowPower: false)
+        apply(organism, time: 0, lowPower: false, beat: 0)
     }
 
     required init?(coder aDecoder: NSCoder) { nil }
 
-    func apply(_ organism: Organism, time: TimeInterval, lowPower: Bool) {
+    func apply(_ organism: Organism, time: TimeInterval, lowPower: Bool, beat: Double) {
         species = organism.species
         position = CGPoint(x: organism.position.x, y: organism.position.y)
         zRotation = organism.species == .bloomer ? 0 : organism.heading
@@ -43,7 +43,8 @@ final class OrganismNode: SKNode {
             glow.color = VisualTheme.color(species: organism.species, hueShift: hueShift, brightness: 1)
         }
         let breath = lowPower ? 1.0 : 1.0 + 0.04 * sin(time * 1.55 + Double(organism.lineageID % 9))
-        let scale = organism.genome.size / 14.0 * breath
+        let beatScale = 1 + beat * 0.14
+        let scale = organism.genome.size / 14.0 * breath * beatScale
         body.setScale(scale)
         glow.setScale(scale * (organism.species == .bloomer ? 1.45 : 1.2))
         glow.alpha = (lowPower ? 0.2 : 0.34) * CGFloat(organism.genome.glow)

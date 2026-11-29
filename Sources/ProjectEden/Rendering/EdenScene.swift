@@ -17,6 +17,7 @@ final class EdenScene: SKScene {
     private var ambient: [SKSpriteNode] = []
     private var lastTime: TimeInterval = 0
     private var suppressRemovalEffects = false
+    var sampleInfluence: (() -> WorldInfluence)?
     private var sizedBackground = CGSize.zero
 
     init(size: CGSize, engine: SimulationEngine) {
@@ -72,6 +73,9 @@ final class EdenScene: SKScene {
             delta = min(0.1, max(0, currentTime - lastTime))
         }
         lastTime = currentTime
+        if let sampleInfluence {
+            engine.influence = sampleInfluence()
+        }
         engine.update(frameDelta: delta)
         sync(time: currentTime)
     }
@@ -140,7 +144,8 @@ final class EdenScene: SKScene {
                 organismNodes[organism.id] = node
                 organismLayer.addChild(node)
             }
-            node.apply(organism, time: time, lowPower: lowPower)
+            let beat = engine.paused ? 0 : engine.influence.beat
+            node.apply(organism, time: time, lowPower: lowPower, beat: beat)
             updateTrail(for: organism, lowPower: lowPower)
         }
         for (id, node) in organismNodes where !living.contains(id) {

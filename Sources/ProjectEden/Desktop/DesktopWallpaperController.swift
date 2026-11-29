@@ -8,6 +8,7 @@ final class DesktopWallpaperController {
     private var window: DesktopWindow?
     private var view: SKView?
     private(set) var scene: EdenScene?
+    var windowFrame: CGRect { window?.frame ?? .zero }
     private let screens = DesktopScreenCoordinator()
     private var engine: SimulationEngine?
 

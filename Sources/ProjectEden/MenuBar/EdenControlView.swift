@@ -56,7 +56,7 @@ struct EdenControlView: View {
             Text("A little world, always alive.")
                 .font(.caption)
                 .foregroundStyle(.secondary)
-            Text("Age \(formatAge(model.summary.age))   ·   \(speedLabel)")
+            Text("Age \(formatAge(model.summary.age))   ·   \(speedLabel)   ·   \(model.musicStatus)")
                 .font(.caption.monospacedDigit())
                 .foregroundStyle(.secondary)
         }
@@ -132,6 +132,16 @@ struct EdenControlView: View {
             Text("Settings")
                 .font(.caption.weight(.semibold))
                 .foregroundStyle(.secondary)
+            Toggle("Avoid the cursor", isOn: Binding(
+                get: { model.cursorShy },
+                set: { model.setCursorShy($0) }
+            ))
+            .help("Creatures drift away while the pointer is moving over the desktop.")
+            Toggle("Follow the music", isOn: Binding(
+                get: { model.followMusic },
+                set: { model.setFollowMusic($0) }
+            ))
+            .help("Listens for a beat in whatever is playing. Audio is not saved or sent anywhere.")
             Toggle("Low power", isOn: Binding(
                 get: { model.summary.lowPower },
                 set: { model.setLowPower($0) }
